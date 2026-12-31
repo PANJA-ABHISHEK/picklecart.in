@@ -21,6 +21,10 @@ export async function createOrder(cartItems, customerInfo, promoCode = null) {
     const items = [];
 
     for (const cartItem of cartItems) {
+      if (!Number.isInteger(cartItem.quantity) || cartItem.quantity < 1) {
+        throw new Error("Invalid item quantity");
+      }
+
       const productDoc = await adminDb.collection("products").doc(cartItem.productId).get();
       if (!productDoc.exists) {
         throw new Error(`Product ${cartItem.productId} not found`);

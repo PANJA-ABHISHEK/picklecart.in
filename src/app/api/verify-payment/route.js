@@ -39,6 +39,13 @@ export async function POST(request) {
       orderRef = snapshot.docs[0].ref;
     }
 
+    // The signature only proves the payment is real, so confirm it was made for this order
+    const existingOrder = (await orderRef.get()).data();
+    if (!existingOrder || existingOrder.razorpayOrderId !== razorpay_order_id) {
+      console.error(`Payment ${razorpay_payment_id} does not match order ${orderRef.id}`);
+      return NextResponse.json({ success: false, error: "Payment does not match this order" }, { status: 400 });
+    }
+
     await orderRef.update({
       status: "paid",
       razorpayPaymentId: razorpay_payment_id,
