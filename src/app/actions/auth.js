@@ -2,23 +2,32 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import {
+  ADMIN_COOKIE_NAME,
+  ADMIN_SESSION_SECONDS,
+  createSessionToken,
+  isAdminConfigured,
+  isCorrectPassword,
+} from "@/lib/admin-session";
 
-const AUTH_COOKIE_NAME = "picklecart_admin_session";
-// In a real app, use environment variables and hashing.
 const ADMIN_USERNAME = "admin";
-const ADMIN_PASSWORD = "picklecart";
 
 export async function loginAdmin(username, password) {
-  if (username && username.trim().toLowerCase() === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
-    // Set an HTTP-only cookie
+  if (!isAdminConfigured()) {
+    console.error("[Admin] ADMIN_PASSWORD or ADMIN_SESSION_SECRET is missing on the server.");
+    return { success: false, error: "Admin login is not configured on the server." };
+  }
+
+  const isAdminUser = typeof username === "string" && username.trim().toLowerCase() === ADMIN_USERNAME;
+  if (isAdminUser && isCorrectPassword(password)) {
     const cookieStore = await cookies();
     cookieStore.set({
-      name: AUTH_COOKIE_NAME,
-      value: "authenticated",
+      name: ADMIN_COOKIE_NAME,
+      value: createSessionToken(),
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 7, // 1 week
+      maxAge: ADMIN_SESSION_SECONDS,
       path: "/",
     });
     return { success: true };
@@ -28,12 +37,6 @@ export async function loginAdmin(username, password) {
 
 export async function logoutAdmin() {
   const cookieStore = await cookies();
-  cookieStore.delete(AUTH_COOKIE_NAME);
+  cookieStore.delete(ADMIN_COOKIE_NAME);
   redirect("/admin/login");
-}
-
-export async function checkAuth() {
-  const cookieStore = await cookies();
-  const session = cookieStore.get(AUTH_COOKIE_NAME);
-  return session?.value === "authenticated";
 }

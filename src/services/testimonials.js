@@ -1,6 +1,7 @@
 "use server";
 
 import { adminDb } from "@/lib/firebase/admin";
+import { requireAdmin } from "@/lib/admin-auth";
 
 export async function getTestimonials() {
   try {
@@ -26,6 +27,7 @@ export async function getTestimonials() {
 
 export async function addTestimonial(data) {
   try {
+    await requireAdmin();
     if (!adminDb) return { success: false, error: "Database not connected" };
     const docRef = await adminDb.collection("testimonials").add({
       ...data,
@@ -39,6 +41,7 @@ export async function addTestimonial(data) {
 
 export async function updateTestimonial(id, data) {
   try {
+    await requireAdmin();
     if (!adminDb) return { success: false, error: "Database not connected" };
     await adminDb.collection("testimonials").doc(id).update(data);
     return { success: true };
@@ -49,6 +52,7 @@ export async function updateTestimonial(id, data) {
 
 export async function deleteTestimonial(id) {
   try {
+    await requireAdmin();
     if (!adminDb) return { success: false, error: "Database not connected" };
     await adminDb.collection("testimonials").doc(id).delete();
     return { success: true };

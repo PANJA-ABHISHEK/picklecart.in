@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { adminDb } from "@/lib/firebase/admin";
 import { sendOrderConfirmationEmail, sendOwnerNewOrderEmail } from "@/lib/email";
-import { pushOrderToLogistics } from "@/app/actions/orders";
+import { sendOrderToLogistics } from "@/lib/logistics";
 
 export async function POST(request) {
   try {
@@ -72,7 +72,7 @@ export async function POST(request) {
 
       // Automatically push order to Shiprocket
       try {
-        const logisticsResult = await pushOrderToLogistics(orderRef.id);
+        const logisticsResult = await sendOrderToLogistics(orderRef.id);
         if (logisticsResult.success) {
           console.log(`[Auto-Logistics] Order ${orderRef.id} successfully pushed to Shiprocket!`);
         } else {

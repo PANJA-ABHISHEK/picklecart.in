@@ -1,6 +1,7 @@
 "use server";
 
 import { adminDb } from "@/lib/firebase/admin";
+import { requireAdmin } from "@/lib/admin-auth";
 import { revalidatePath } from "next/cache";
 
 export async function submitContactQuery(data) {
@@ -37,6 +38,7 @@ export async function submitBulkEnquiry(data) {
 
 export async function getEnquiries(type = "all") {
   try {
+    await requireAdmin();
     let query = adminDb.collection("enquiries").orderBy("createdAt", "desc");
     if (type !== "all") {
       query = query.where("type", "==", type);
@@ -52,6 +54,7 @@ export async function getEnquiries(type = "all") {
 
 export async function markEnquiryStatus(id, status) {
   try {
+    await requireAdmin();
     await adminDb.collection("enquiries").doc(id).update({ status });
     revalidatePath("/admin/enquiries");
     return { success: true };
@@ -62,6 +65,7 @@ export async function markEnquiryStatus(id, status) {
 
 export async function deleteEnquiry(id) {
   try {
+    await requireAdmin();
     await adminDb.collection("enquiries").doc(id).delete();
     revalidatePath("/admin/enquiries");
     return { success: true };

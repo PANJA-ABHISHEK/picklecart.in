@@ -1,7 +1,9 @@
 "use server";
 
 import { adminDb } from "@/lib/firebase/admin";
-import { pushOrderToShiprocket, getShiprocketTracking } from "@/lib/shiprocket";
+import { requireAdmin } from "@/lib/admin-auth";
+import { sendOrderToLogistics } from "@/lib/logistics";
+import { getShiprocketTracking } from "@/lib/shiprocket";
 import Razorpay from "razorpay";
 
 function cleanEnv(val) {
@@ -186,6 +188,7 @@ export async function createOrder(cartItems, customerInfo, promoCode = null) {
 
 export async function getAdminOrders() {
   try {
+    await requireAdmin();
     if (!adminDb) return { success: false, orders: [] };
     const snapshot = await adminDb.collection("orders").orderBy("createdAt", "desc").get();
     return {
@@ -224,42 +227,16 @@ export async function getAdminOrders() {
 
 export async function pushOrderToLogistics(orderId) {
   try {
-    if (!adminDb) throw new Error("Database not connected");
-    const orderRef = adminDb.collection("orders").doc(orderId);
-    const doc = await orderRef.get();
-    
-    if (!doc.exists) throw new Error("Order not found");
-    const orderData = doc.data();
-
-    if (orderData.status !== "paid") {
-      throw new Error("Only paid orders can be pushed to Shiprocket");
-    }
-
-    if (orderData.shiprocketOrderId) {
-      throw new Error("Order is already pushed to Shiprocket");
-    }
-
-    const srResult = await pushOrderToShiprocket(orderId, orderData);
-
-    if (srResult.success) {
-      await orderRef.update({
-        shiprocketOrderId: srResult.shiprocketOrderId ?? null,
-        shiprocketShipmentId: srResult.shipmentId ?? null,
-        status: "processing", // Move to processing once pushed to logistics
-        pushedToLogisticsAt: new Date().toISOString()
-      });
-      return { success: true };
-    } else {
-      throw new Error(srResult.error);
-    }
+    await requireAdmin();
+    return await sendOrderToLogistics(orderId);
   } catch (error) {
-    console.error("Failed to push to logistics:", error);
     return { success: false, error: error.message };
   }
 }
 
 export async function deleteOrder(orderId) {
   try {
+    await requireAdmin();
     if (!adminDb) throw new Error("Database not connected");
     if (!orderId) throw new Error("Order ID is required");
 

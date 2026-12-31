@@ -1,6 +1,7 @@
 "use server";
 
 import { v2 as cloudinary } from "cloudinary";
+import { requireAdmin } from "@/lib/admin-auth";
 
 cloudinary.config({
   cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
@@ -10,6 +11,8 @@ cloudinary.config({
 });
 
 export async function getCloudinarySignature() {
+  await requireAdmin();
+
   const timestamp = Math.round(new Date().getTime() / 1000);
   
   const signature = cloudinary.utils.api_sign_request(

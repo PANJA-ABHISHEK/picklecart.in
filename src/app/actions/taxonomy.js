@@ -1,6 +1,7 @@
 "use server";
 
 import { adminDb } from "@/lib/firebase/admin";
+import { requireAdmin } from "@/lib/admin-auth";
 import { revalidatePath } from "next/cache";
 
 // ==========================================
@@ -9,6 +10,7 @@ import { revalidatePath } from "next/cache";
 
 export async function createCategory(data) {
   try {
+    await requireAdmin();
     const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
     const payload = {
       name: data.name,
@@ -29,6 +31,7 @@ export async function createCategory(data) {
 
 export async function updateCategory(id, data) {
   try {
+    await requireAdmin();
     const payload = {
       name: data.name,
       description: data.description || "",
@@ -57,6 +60,7 @@ export async function getCategories() {
 
 export async function deleteCategory(id) {
   try {
+    await requireAdmin();
     await adminDb.collection("categories").doc(id).delete();
     revalidatePath("/admin/categories");
     revalidatePath("/admin/products/new");
@@ -73,6 +77,7 @@ export async function deleteCategory(id) {
 
 export async function createRegion(data) {
   try {
+    await requireAdmin();
     const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
     const payload = { ...data, id: slug, createdAt: new Date().toISOString() };
     await adminDb.collection("regions").doc(slug).set(payload);
@@ -95,6 +100,7 @@ export async function getRegions() {
 
 export async function deleteRegion(id) {
   try {
+    await requireAdmin();
     await adminDb.collection("regions").doc(id).delete();
     revalidatePath("/admin/categories");
     return { success: true };

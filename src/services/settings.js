@@ -1,6 +1,7 @@
 "use server";
 
 import { adminDb } from "@/lib/firebase/admin";
+import { requireAdmin } from "@/lib/admin-auth";
 
 const defaultSettings = {
   announcement: {
@@ -46,6 +47,7 @@ export async function getStoreSettings() {
 
 export async function updateStoreSettings(data) {
   try {
+    await requireAdmin();
     if (!adminDb) return { success: false, error: "Database not connected" };
     const docRef = adminDb.collection("settings").doc("store");
     
